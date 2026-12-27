@@ -4,6 +4,6 @@
     "version": "0.0.0",
     "dependencies": {
         "semver": "6.3.0",
-        "debug": "4.3.0"
+        "debug": "4.4.3"
     }
 }
