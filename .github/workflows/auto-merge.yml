@@ -1,0 +1,62 @@
+name: auto-merge
+
+# Decides on every pull request event whether GitHub's Auto-merge is on:
+# .github/scripts/auto-merge-gate.sh turns it on for Dependabot's patch and
+# minor updates and the owner's changes that touch no held file, and off for
+# anything else. GitHub merges once the checks in the main ruleset
+# (.github/rulesets/main.json) pass. The ruleset requires this job too, so a
+# failed run, or one that has not yet turned Auto-merge off after a push, stops
+# the merge. A base without the script changes nothing.
+on:
+  pull_request:
+    # labeled and unlabeled: adding no-auto-merge turns Auto-merge off, and
+    # removing it decides again.
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Auto-merge gate
+    # A fork's run gets no write token, and the gate never turns Auto-merge on
+    # for a fork. A Dependabot run gets a write token only through this job's
+    # permissions block.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to turn Auto-merge on or off
+      pull-requests: write # to read the files, turn Auto-merge on or off, and label
+    steps:
+      # Fails unless the author and the first commit are Dependabot's. A failure
+      # leaves update-type empty, and the gate then turns Auto-merge off instead
+      # of stopping before it. The gate checks the other commits.
+      - id: metadata
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        continue-on-error: true
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # The script comes from the base commit, never from the pull request, so
+      # a pull request cannot loosen the rules it is judged by.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+      - name: Turn Auto-merge on or off
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          if [ ! -f .github/scripts/auto-merge-gate.sh ]; then
+            echo "::notice::The base commit has no .github/scripts/auto-merge-gate.sh. Left for a person."
+            exit 0
+          fi
+          .github/scripts/auto-merge-gate.sh

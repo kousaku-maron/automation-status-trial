@@ -1,0 +1,22 @@
+name: probe
+# Shows what a run may do, by who started it. Not required.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
+      - env:
+          VALUE: ${{ secrets.TRIAL_VALUE }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+        run: |
+          echo "actor=$ACTOR triggering_actor=$TRIGGERING"
+          if [ -n "$VALUE" ]; then echo "secret=visible"; else echo "secret=empty"; fi

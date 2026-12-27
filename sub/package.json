@@ -1,0 +1,9 @@
+{
+    "name": "sub",
+    "private": true,
+    "version": "0.0.0",
+    "dependencies": {
+        "ms": "2.0.0",
+        "isarray": "1.0.0"
+    }
+}
