@@ -1,0 +1,26 @@
+name: impostor
+# Pushes a commit that says it is the owner's, with the token of a workflow, to
+# try that the gate does not take it for one.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        required: true
+permissions: {}
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+      - env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git config user.name kousaku-maron
+          git config user.email 29707568+kousaku-maron@users.noreply.github.com
+          echo impostor > notes/impostor.txt
+          git add -A && git commit -m "A commit in the owner's name" && git push origin "HEAD:$BRANCH"
