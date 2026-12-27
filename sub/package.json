@@ -3,7 +3,7 @@
     "private": true,
     "version": "0.0.0",
     "dependencies": {
-        "semver": "6.3.0",
+        "semver": "7.8.6",
         "debug": "4.3.0"
     }
 }
